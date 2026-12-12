@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#367bea">
+  <meta name="description" content="설거지를 수중 세라믹 기술자로? 스펙냥이와 함께 100개 중 10문제를 풀고 실전·풍자 자소서 멘트를 만들어 보세요.">
+  <meta property="og:title" content="한주노 놀이 · 행안장관 도전기">
+  <meta property="og:description" content="평범한 일상을 화려한 스펙으로! 당신의 자소서는 청문회를 통과할 수 있을까요?">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:url" content="https://jsh0529-beep.github.io/saju/hanjuno-play/">
+  <meta property="og:image" content="https://jsh0529-beep.github.io/saju/hanjuno-play/cover.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="720">
+  <meta property="og:image:alt" content="스펙냥이의 한주노 놀이 · 행안장관 도전기 시작 화면">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>한주노 놀이 · 행안장관 도전기</title>
+  <link rel="icon" href="assets/icons/pet.png">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="questions.js"></script>
+  <script defer src="sound.js"></script>
+  <script defer src="card.js"></script>
+  <script defer src="writing-examples.js"></script>
+  <script defer src="writer.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="trophy" viewBox="0 0 20 20">
+        <path fill="#e48a20" d="M2 2h16v1h2v6h-2v2h-4v2h-2v2h4v4H4v-4h4v-2H6v-2H2V9H0V3h2z"/>
+        <path fill="#ffdd44" d="M4 1h12v2h4v5h-2v2h-4v1h-2v1h-1v4h4v2H5v-2h4v-4H7v-1H6v-1H2V8H0V3h4zm0 4H2v3h2zm14 0h-2v3h2z" fill-rule="evenodd"/>
+        <path fill="#fff7ac" d="M5 2h9v1H5zm1 2h2v4H6z"/>
+      </symbol>
+      <symbol id="speaker" viewBox="0 0 22 20">
+        <path d="M1 7h4V5h2V3h2V1h2v18H9v-2H7v-2H5v-2H1z"/>
+        <path style="display:var(--waves,inline)" d="M13 6h2v2h2v4h-2v2h-2v-2h2V8h-2zm3-4h2v2h2v3h2v6h-2v3h-2v2h-2v-3h2v-3h2V8h-2V5h-2z"/>
+        <path style="display:var(--muted,none)" d="M13 6h2v2h2v2h-2v2h-2v2h2v-2h2v-2h2v2h2v2h-2v-2h-2V8h2V6h2v2h-2v2h-2V8h-2z"/>
+      </symbol>
+      <symbol id="help" viewBox="0 0 16 18">
+        <path d="M3 1h10v2h2v5h-2v2h-3v3H6V9h2V8h3V4H5v3H1V3h2zM6 15h4v3H6z"/>
+      </symbol>
+      <symbol id="play" viewBox="0 0 16 18">
+        <path d="M1 0h3v2h3v2h3v2h3v2h3v2h-3v2h-3v2H7v2H4v2H1z"/>
+      </symbol>
+      <symbol id="pause" viewBox="0 0 18 18"><path d="M2 1h5v16H2zm9 0h5v16h-5z"/></symbol>
+      <symbol id="cross" viewBox="0 0 16 16"><path d="M1 1h3v2h2v2h4V3h2V1h3v3h-2v2h-2v4h2v2h2v3h-3v-2h-2v-2H6v2H4v2H1v-3h2v-2h2V6H3V4H1z"/></symbol>
+      <symbol id="pen" viewBox="0 0 20 20">
+        <path fill="#fef8e2" d="M1 2h11v2h2v15H1z"/>
+        <path fill="#86a9d6" d="M3 5h6v2H3zm0 4h4v2H3zm0 6h9v2H3z"/>
+        <path fill="#182444" d="M5 11h2V9h2V7h2V5h2V3h2V1h2v1h2v2h1v2h-2v2h-2v2h-2v2h-2v2h-2v1H5z"/>
+        <path fill="#ffbd28" d="M7 12h1v-2h2V8h2V6h2V4h2v2h1v1h-2v2h-2v2h-2v2h-1v1H7z"/>
+        <path fill="#ff7564" d="M15 3h1V1h2v1h1v1h1v2h-2v1h-1V5h-1V4h-1z"/>
+      </symbol>
+      <symbol id="book" viewBox="0 0 24 20">
+        <path fill="#6090dc" d="M0 2h24v16H14v2h-4v-2H0z"/>
+        <path fill="#fff7da" d="M1 1h8v1h2v14H9v-1H1zm22 0h-8v1h-2v14h2v-1h8z"/>
+        <path fill="#ae642d" d="M3 5h6v2H3zm12 0h6v2h-6zM3 9h5v2H3zm13 0h5v2h-5z"/>
+        <path fill="#ff5e58" d="M16 0h4v10h-1V8h-2v2h-1z"/>
+      </symbol>
+    </defs>
+  </svg>
+  <main id="game" data-view="home">
+    <div class="landscape" aria-hidden="true">
+      <div class="sky"></div>
+      <div class="birds"><i></i><i></i><i></i></div>
+      <img class="dome" src="assets/dome.png" alt="">
+      <div class="trees"></div>
+      <div class="desk"></div>
+    </div>
+    <section id="home" aria-label="시작 화면">
+      <div class="marquee">
+        <div class="banner"><b>★</b> 행안장관 도전기 <b>★</b></div>
+        <h1><img src="assets/logo.png" alt="한주노 놀이"></h1>
+        <p>평범한 일상을 화려한 스펙으로!</p>
+        <i class="spark big s1"></i><i class="spark big s2"></i><i class="spark small s3"></i><i class="spark small s4"></i>
+      </div>
+      <div class="props" aria-hidden="true">
+        <div class="prop papers"><img src="assets/stack.png" alt=""></div>
+        <div class="prop stamp"><img src="assets/stamp.png" alt=""></div>
+        <div class="prop mug"><span class="steam"></span><img src="assets/mug.png" alt=""></div>
+      </div>
+      <button class="mascot" aria-label="스펙냥이에게 말 걸기" data-action="cat">
+        <img src="assets/cat.png" alt="">
+        <img src="assets/catblink.png" class="blink" alt="">
+      </button>
+      <div id="bubble" role="status" hidden></div>
+      <div class="prop mic" aria-hidden="true"><img src="assets/mic.png" alt=""></div>
+      <div class="actions">
+        <button id="start" class="pixel gold" data-action="start"><svg aria-hidden="true"><use href="#play"/></svg>게임 시작</button>
+        <div class="home-extras">
+          <button class="pixel dark" data-action="book" id="collection"><svg aria-hidden="true"><use href="#book"/></svg>직함 도감 <span id="bookCount">0/100</span></button>
+          <button class="pixel dark" data-action="writer" id="writeHome"><svg aria-hidden="true"><use href="#pen"/></svg>자소서 멘트</button>
+        </div>
+      </div>
+      <footer>온라인 밈을 바탕으로 만든 가상의 풍자 게임입니다.</footer>
+    </section>
+    <header>
+      <div class="record pixel dark"><svg aria-hidden="true"><use href="#trophy"/></svg><span id="recordLabel">최고 기록</span> <strong id="record">0점</strong></div>
+      <div class="tools">
+        <button id="sound" class="pixel dark icon" data-action="sound" aria-label="소리" aria-pressed="true"><svg aria-hidden="true"><use href="#speaker"/></svg></button>
+        <button id="how" class="pixel dark icon" data-action="help" aria-label="게임 방법"><svg aria-hidden="true"><use href="#help"/></svg></button>
+        <button id="hold" class="pixel dark icon" data-action="pause" aria-label="일시 정지" hidden><svg aria-hidden="true"><use href="#pause"/></svg></button>
+      </div>
+    </header>
+    <section id="quiz" hidden aria-label="스펙 퀴즈">
+      <div class="panel quiz-box">
+        <div class="quiz-top"><span id="round"></span><span id="combo"></span><span id="time"></span></div>
+        <div class="clock"><div id="bar"></div></div>
+        <div class="prompt" aria-live="polite">
+          <p id="ask"></p>
+          <h2 id="task" tabindex="-1"></h2>
+        </div>
+        <div id="options"></div>
+        <div id="response" role="status"></div>
+        <div class="after-answer" id="afterAnswer" hidden>
+          <button class="pixel dark" data-action="writer"><svg aria-hidden="true"><use href="#pen"/></svg>멘트 보기</button>
+          <button class="pixel gold" id="next" data-action="next">다음 문제</button>
+        </div>
+      </div>
+    </section>
+    <section id="result" hidden aria-label="게임 결과">
+      <div class="panel results">
+        <div class="result-label">인사청문회 결과</div>
+        <img id="resultCat" alt="">
+        <h2 id="rank" tabindex="-1"></h2>
+        <p id="comment"></p>
+        <div class="stats"><div>최종 점수<strong id="total"></strong></div><div>정답<strong id="solved"></strong></div><div>최대 연속<strong id="bestCombo"></strong></div></div>
+        <div id="prize"></div>
+        <button class="pixel gold go" data-action="start">다시 도전</button>
+        <div class="duo"><button class="pixel dark" data-action="review">내 자소서</button><button class="pixel dark" data-action="share">결과 공유</button></div>
+        <button class="text-link" data-action="home">처음으로</button>
+      </div>
+    </section>
+    <div id="confetti" aria-hidden="true"></div>
+    <dialog id="modal" class="panel" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <h2 id="modalTitle"></h2>
+        <button class="pixel dark icon" data-action="close" aria-label="닫기"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+      </div>
+      <div class="modal-content" id="content"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </main>
+  <template id="writerTemplate">
+    <section class="writer" aria-label="자소서 문장 만들기">
+      <div class="write-row">
+        <label id="sourceLabel" for="experience">어떤 일을 했나요?</label>
+        <button id="changeSource" class="small-button">직접 입력</button>
+      </div>
+      <div id="sampleInputs">
+        <img id="experienceImage" alt="">
+        <select id="experience"></select>
+      </div>
+      <div id="customInputs" hidden>
+        <input type="text" id="myJob" maxlength="48" autocomplete="off" placeholder="경험명 (예: 카페 아르바이트)">
+        <label for="myAction">내가 한 일 <span>선택</span></label>
+        <input type="text" id="myAction" maxlength="150" autocomplete="off" placeholder="예: 음료를 건네기 전에 주문표를 다시 확인">
+        <label for="myResult">결과나 배운 점 <span>선택</span></label>
+        <input type="text" id="myResult" maxlength="150" autocomplete="off" placeholder="예: 잘못 만든 음료를 미리 발견했다">
+      </div>
+      <div class="tones" role="group" aria-label="문장 스타일">
+        <button id="realTone" aria-pressed="true">실전 자소서</button>
+        <button id="memeTone" aria-pressed="false">한주노식 풍자</button>
+      </div>
+      <div class="write-row focus-row">
+        <label for="focusSkill">강조할 강점</label>
+        <select id="focusSkill">
+          <option value="">기본 문장</option>
+          <option value="detail">꼼꼼함</option>
+          <option value="team">협업</option>
+          <option value="solve">문제 해결</option>
+          <option value="duty">책임감</option>
+          <option value="talk">소통</option>
+        </select>
+      </div>
+      <div class="write-row output-label">
+        <label for="draft">추천 멘트</label>
+        <button id="revertDraft" hidden>추천 문장 복원</button>
+        <span id="length"></span>
+      </div>
+      <textarea id="draft" rows="4" aria-describedby="advice" placeholder="경험명을 입력하면 여기에 문장이 나와요."></textarea>
+      <div class="advice"><img src="assets/icons/pet.png" alt="스펙냥이"><span id="advice"></span></div>
+      <div class="write-controls">
+        <button class="pixel dark" id="newSample">다른 예시</button>
+        <button class="pixel gold" id="copyDraft">멘트 복사</button>
+      </div>
+      <p id="writeStatus" role="status"></p>
+      <button id="returnToList" class="text-link" hidden></button>
+    </section>
+  </template>
+  <noscript>한주노 놀이에는 자바스크립트가 필요합니다. 브라우저 설정에서 자바스크립트를 켜 주세요.</noscript>
+</body>
+</html>
