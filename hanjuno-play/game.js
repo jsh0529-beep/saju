@@ -73,9 +73,12 @@
     window.scrollTo(0,0);
   }
 
-  function start() {
+  function start(challenge = null) {
     closeDialog(false);
-    run = {cards:deck(), log:[], score:0, combo:0, peak:0, discovered:0, timed};
+    run = {
+      cards:challenge?.cards ?? deck(), log:[], score:0, combo:0, peak:0, discovered:0,
+      timed:challenge?.timed ?? timed, challenge
+    };
     view('quiz');
     sound.play('start');
     ask();
@@ -211,9 +214,11 @@
     [0,'정직한 시민','너무 솔직해서 자소서에 쓸 게 없다냥.']
   ];
 
+  const rankFor = count => ranks.find(([threshold]) => count >= threshold);
+
   function finish() {
     const count = run.log.filter(entry => entry.win).length;
-    const [,rank,comment] = ranks.find(([threshold]) => count >= threshold);
+    const [,rank,comment] = rankFor(count);
     const record = run.score > best;
     best = Math.max(best,run.score);
     save();
@@ -221,6 +226,11 @@
     $('rank').textContent = rank;
     $('resultCat').src = graphic(count >= 6 ? 'cathappy' : count < 4 ? 'catoops' : 'cat');
     $('comment').textContent = comment;
+    if (run.challenge) {
+      const diff = run.score - run.challenge.score;
+      const verdict = diff === 0 ? '무승부다냥!' : points(Math.abs(diff)) + (diff > 0 ? ' 차로 이겼다냥!' : ' 차로 졌다냥!');
+      $('comment').textContent = '친구 ' + points(run.challenge.score) + ' · ' + verdict;
+    }
     $('total').textContent = points(run.score);
     $('solved').textContent = count + '/' + rounds;
     $('bestCombo').textContent = run.peak + '문제';
@@ -348,25 +358,86 @@
     toastTimer = setTimeout(() => $('toast').hidden = true,2200);
   }
 
-  async function share() {
+  // Version 1 uses two base-36 characters per question. Only game data goes in the fragment.
+  function challengeURL() {
+    const url = new URL(document.querySelector('meta[property="og:url"]').content);
+    const ids = run.cards.map(card => bank.indexOf(card).toString(36).padStart(2,'0')).join('');
+    const count = run.log.filter(entry => entry.win).length;
+    url.hash = 'play=' + [run.timed ? '1t' : '1u', run.score, count, run.peak, ids].join('-');
+    return url.href;
+  }
+
+  function readChallenge(hash) {
+    const match = /^#play=1([tu])-(\d{1,4})-(\d{1,2})-(\d{1,2})-([0-9a-z]{20})$/.exec(hash);
+    if (!match) return null;
+    const [,timer,scoreText,countText,peakText,ids] = match;
+    const [score,count,peak] = [scoreText,countText,peakText].map(Number);
+    const cards = ids.match(/../g).map(id => bank[parseInt(id,36)]);
+    const timed = timer === 't';
+    const upper = count * (100 + (timed ? duration / 1000 * 5 : 0)) + count * (count-1) * 5;
+    if (cards.includes(undefined) || new Set(cards).size !== rounds ||
+        count > rounds || peak > count || count > peak * (rounds - count + 1) ||
+        score % 5 || score < count * 100 + peak * (peak-1) * 5 || score > upper) return null;
+    return {score,count,peak,timed,cards};
+  }
+
+  function showChallenge() {
+    if (mode !== 'home' || (modal && modal !== 'challenge')) return;
+    const challenge = readChallenge(location.hash);
+    if (!challenge) {
+      if (modal === 'challenge') closeDialog();
+      return;
+    }
+    const {score,count,peak,timed} = challenge;
+    openDialog('challenge','친구의 도전장',
+      '<div class="invite"><img src="assets/cathappy.png" alt="스펙냥이">' +
+      '<p>친구의 청문회 결과</p><strong>' + rankFor(count)[1] + '</strong>' +
+      '<b>' + points(score) + '</b></div>' +
+      '<p class="invite-stats">정답 ' + count + '/' + rounds + ' · 최대 연속 ' + peak + '문제</p>' +
+      '<p class="fine">친구와 같은 10문제 · ' + (timed ? '문제당 15초' : '시간 무제한') + '</p>' +
+      button('challenge','같은 문제로 도전 ▶') + button('close','일반 게임으로 가기','text-link'));
+    $('content').querySelector('[data-action=challenge]').focus({preventScroll:true});
+  }
+
+  function resultText() {
     const sample = run.log.find(item => item.win)?.card;
-    const text = '한주노 놀이 | ' + $('rank').textContent + ' · ' + $('total').textContent +
+    return '🐾 한주노 놀이 | ' + $('rank').textContent + ' · ' + $('total').textContent +
       '\n정답 ' + $('solved').textContent + ' · 최대 연속 ' + $('bestCombo').textContent +
-      (sample ? '\n내 경력은 ' + sample.job + ' → ' + sample.title + '!' : '') + '\n당신의 스펙은?';
-    const data = {title:document.title, text};
-    if (location.protocol === 'https:' && location.hostname.endsWith('.github.io')) data.url = location.origin + location.pathname;
-    if (navigator.share) {
-      try { await navigator.share(data); return; }
-      catch (error) { if (error.name === 'AbortError') return; }
-    }
-    const copy = text + (data.url ? '\n' + data.url : '');
-    try { await navigator.clipboard.writeText(copy); toast('게임 결과를 복사했어요!'); }
-    catch {
-      openDialog('share','결과 공유','아래 내용을 복사해서 공유하세요.<textarea readonly aria-label="공유 문구"></textarea>');
+      (sample ? '\n내 대표 경력은 ' + sample.job + ' → ' + sample.title + '!' : '\n경력 포장에 실패했다냥!') +
+      '\n\n같은 10문제, 너는 몇 점? 👇\n' + challengeURL();
+  }
+
+  async function copyResult(text) {
+    const current = run;
+    try {
+      await navigator.clipboard.writeText(text);
+      if (mode === 'result' && current === run) toast('결과와 링크를 복사했어요! 카톡에 붙여넣으세요.');
+    } catch {
+      if (mode !== 'result' || current !== run || modal) return;
+      openDialog('share','카톡으로 결과 공유',
+        '<p class="description">선택된 문장을 길게 눌러 복사한 뒤 카카오톡 대화방에 붙여넣으세요. PC에서는 Ctrl+C 또는 ⌘C로 복사하세요.</p>' +
+        '<textarea readonly aria-label="게임 결과와 도전 링크"></textarea>' + button('close','닫기'));
       const area = $('content').querySelector('textarea');
-      area.value = copy;
+      area.value = text;
+      area.focus();
       area.select();
+      area.setSelectionRange(0,text.length);
     }
+  }
+
+  async function share() {
+    const current = run;
+    const text = resultText();
+    // A single text field preserves the score and link together in messaging apps.
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({title:document.title,text});
+        return;
+      } catch (error) {
+        if (error?.name === 'AbortError' || mode !== 'result' || current !== run) return;
+      }
+    }
+    await copyResult(text);
   }
 
   function openWriter(target) {
@@ -386,7 +457,8 @@
   function action(name, target) {
     if (!['start','next','sound','prevPage','nextPage'].includes(name)) sound.play('tap');
     switch(name) {
-      case 'start': start(); break;
+      case 'start': start(mode === 'result' ? run.challenge : null); break;
+      case 'challenge': start(readChallenge(location.hash)); break;
       case 'next':
         if (!question?.answered || mode !== 'quiz') return;
         if (run.log.length === rounds) finish();
@@ -426,6 +498,7 @@
       case 'card': cardPreview(); break;
       case 'back': book(true); break;
       case 'share': share(); break;
+      case 'copyResult': copyResult(resultText()); break;
     }
   }
 
@@ -459,4 +532,6 @@
   });
   sound.enable(audioOn);
   updateHeader();
+  window.addEventListener('hashchange',showChallenge);
+  showChallenge();
 })();

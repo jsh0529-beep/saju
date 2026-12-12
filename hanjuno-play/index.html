@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#367bea">
   <meta name="description" content="설거지를 수중 세라믹 기술자로? 스펙냥이와 함께 100개 중 10문제를 풀고 실전·풍자 자소서 멘트를 만들어 보세요.">
   <meta property="og:title" content="한주노 놀이 · 행안장관 도전기">
-  <meta property="og:description" content="평범한 일상을 화려한 스펙으로! 당신의 자소서는 청문회를 통과할 수 있을까요?">
+  <meta property="og:description" content="설거지가 수중 세라믹 기술자? 스펙냥이의 청문회 10문제에 도전하고 카톡으로 친구와 점수를 겨뤄 보세요.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ko_KR">
   <meta property="og:url" content="https://jsh0529-beep.github.io/saju/hanjuno-play/">
@@ -128,9 +128,18 @@
         <p id="comment"></p>
         <div class="stats"><div>최종 점수<strong id="total"></strong></div><div>정답<strong id="solved"></strong></div><div>최대 연속<strong id="bestCombo"></strong></div></div>
         <div id="prize"></div>
-        <button class="pixel gold go" data-action="start">다시 도전</button>
-        <div class="duo"><button class="pixel dark" data-action="review">내 자소서</button><button class="pixel dark" data-action="share">결과 공유</button></div>
-        <button class="text-link" data-action="home">처음으로</button>
+        <button class="pixel talk go" data-action="share" aria-describedby="shareHint">
+          <svg viewBox="0 0 22 20" aria-hidden="true">
+            <path d="M6 1h10v1h3v2h2v3h1v4h-1v2h-2v2h-3v1H9l-5 4 1-5H3v-2H1v-2H0V7h1V4h2V2h3z"/>
+            <path fill="#fee500" d="M5 7h3v3H5zm5 0h2v3h-2zm4 0h3v3h-3z"/>
+          </svg>카톡으로 결과 공유
+        </button>
+        <span id="shareHint" class="sr-only">공유창에서 카카오톡을 선택하세요. 공유창이 없으면 결과와 게임 링크를 복사합니다.</span>
+        <div class="duo"><button class="pixel dark" data-action="start">다시 도전</button><button class="pixel dark" data-action="review">내 자소서</button></div>
+        <div class="result-links">
+          <button class="text-link" data-action="copyResult">결과·링크 복사</button>
+          <button class="text-link" data-action="home">처음으로</button>
+        </div>
       </div>
     </section>
     <div id="confetti" aria-hidden="true"></div>
