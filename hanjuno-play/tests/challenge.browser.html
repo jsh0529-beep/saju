@@ -1,0 +1,163 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>한주노 놀이 · 친구 도전 브라우저 테스트</title>
+<pre id="log">친구 도전 브라우저 테스트</pre>
+<iframe width="390" height="844" title="테스트용 게임"></iframe>
+<script type="module">
+  // From hanjuno-play/ run python3 -m http.server 8000 --bind 127.0.0.1
+  // and open http://127.0.0.1:8000/tests/challenge.browser.html
+  const log = document.querySelector('#log');
+  const frame = document.querySelector('iframe');
+  const key = 'hanjuno.v1';
+  const read = () => JSON.parse(localStorage.getItem(key));
+  const $ = selector => frame.contentDocument.querySelector(selector);
+  function check(ok, message) { if (!ok) throw Error(message); }
+  let load = 0;
+  async function navigate(hash) {
+    await new Promise(resolve => {
+      frame.onload = resolve;
+      frame.src = '../index.html?case=' + (++load) + hash;
+    });
+  }
+  async function openGame(hash, timed) {
+    const state = {best:600, sound:false, timed, jobs:['설거지']};
+    localStorage.setItem(key, JSON.stringify(state));
+    await navigate(hash);
+    check(frame.contentWindow.QUESTIONS.length === 150, '문제 수');
+    check($('#record').textContent === '600점' && $('#bookCount').textContent === '1/150', '기존 기록');
+    check(JSON.stringify(read()) === JSON.stringify(state), '초대장으로 저장값 변경');
+  }
+
+  // Exercise actual buttons. Ignore the shuffled positions, but compare every label.
+  function play(wins, timed, alba, beforeAnswer = () => {}) {
+    const bank = frame.contentWindow.QUESTIONS;
+    const deck = [];
+    for (let n = 1; n <= 10; ++n) {
+      check($('#round').textContent === (alba ? '알바 특집 ' : '문제 ') + n + ' / 10', '모드와 순서');
+      check(timed ? /^\d+초$/.test($('#time').textContent) : $('#time').textContent === '시간 무제한', '타이머');
+      const reverse = [4,7,10].includes(n);
+      const prompt = $('#task').textContent;
+      const id = bank.findIndex(q => prompt === (reverse ? q.title : q.job));
+      check(id >= 0 && (!alba || id >= 100), '문제 범위');
+      const answer = reverse ? bank[id].job : bank[id].title;
+      const buttons = [...$('#options').children];
+      const options = buttons.map(b => b.textContent.slice(1));
+      check(options.length === 3 && new Set(options).size === 3 && options.includes(answer), '보기 중복 또는 정답 누락');
+      const choice = options.findIndex(label => (label === answer) === wins.includes(n));
+      beforeAnswer(n);
+      buttons[choice].click();
+      check(buttons[choice].classList.contains(wins.includes(n) ? 'right' : 'wrong'), '채점');
+      deck.push({id, options:options.sort()});
+      $('#next').click();
+    }
+    check(!$('#result').hidden && new Set(deck.map(q => q.id)).size === 10, '한 판 완료');
+    return deck;
+  }
+
+  async function timedGame() {
+    await openGame('', true);
+    const game = frame.contentWindow;
+    let now = 0, copied;
+    Object.defineProperty(game.performance, 'now', {value:() => now});
+    Object.defineProperty(game.navigator, 'clipboard', {value:{writeText:async text => { copied = text; }}});
+    $('#start').click();
+    // Click the correct answer at 0, 1, 1000, 1001 and 15000 ms remaining.
+    // The first expires. The next four earn 460 + (1 + 1 + 2 + 15) * 5.
+    const deck = play([1,2,3,4,5], true, false, n => {
+      now += [15000,14999,14000,13999,0][n-1] || 0;
+    });
+    check($('#total').textContent === '555점' && $('#solved').textContent === '4/10', '제한 시간 경계 채점');
+    $('[data-action=copyResult]').click();
+    const hash = new URL(copied.split('\n').pop()).hash;
+    check(hash.startsWith('#play=1t-555-4-4-'), '시간 제한 링크');
+    await openGame(hash, false);
+    Object.defineProperty(frame.contentWindow.performance, 'now', {value:() => 0});
+    $('[data-action=challenge]').click();
+    const perfect = play([1,2,3,4,5,6,7,8,9,10], true, false);
+    check(JSON.stringify(deck) === JSON.stringify(perfect), '제한 시간 도전 보기');
+    check(read().best === 2200 && !read().timed, '시간 제한 만점과 설정 보존');
+    log.textContent += '\nPASS · 시간 초과, 초 단위 올림, 555점 공유와 2,200점 만점';
+  }
+
+  async function invitations() {
+    const legacy = '#play=1u-410-4-2-00010502060703082r04';
+    await openGame(legacy.replace('410','415'), true);
+    check(!$('#modal').open && !$('#home').hidden, '415점 거부');
+    const game = frame.contentWindow;
+    const changed = new Promise(resolve => game.addEventListener('hashchange', resolve, {once:true}));
+    game.location.hash = legacy.replace('410','420');
+    await changed;
+    check($('#modal').open && $('.invite b').textContent === '420점', '420점 허용');
+    // The URL can change after showing an invitation but before its button is pressed.
+    game.location.hash = legacy.replace('410','415');
+    $('[data-action=challenge]').click();
+    check(!$('#modal').open && !$('#home').hidden, '무효로 바뀐 도전 링크 거부');
+    for (const [hash, timed, ids] of [
+      [legacy, false, [0,1,5,2,6,7,3,8,99,4]],
+      ['#play=1t-2200-10-10-0001024503042r2s2v37', true, [0,1,2,149,3,4,99,100,103,115]]
+    ]) {
+      await openGame(hash, !timed);
+      check($('#modal').open, '도전장 허용');
+      $('[data-action=challenge]').click();
+      const deck = play([], timed, false);
+      check(String(deck.map(q => q.id)) === String(ids), '기존 링크와 확장 링크의 순서');
+      check(read().best === 600 && read().jobs.join() === '설거지' && read().timed === !timed, '친구 기록 분리');
+      $('#result [data-action=start]').click();
+      check(JSON.stringify(play([], timed, false)) === JSON.stringify(deck), '도전 재시도 보기');
+    }
+    log.textContent += '\nPASS · 410·420점 허용, 415점 거부, 100·150문항 링크, 재시도, 저장값 분리';
+  }
+
+  async function roundTrip(alba) {
+    await openGame('', false);
+    $(alba ? '#alba' : '#start').click();
+    const original = play([1,2,4,6], false, alba);
+    const nav = frame.contentWindow.navigator;
+    let shared, copied;
+    Object.defineProperty(nav, 'share', {value:async data => { shared = data.text; }});
+    Object.defineProperty(nav, 'clipboard', {value:{writeText:async text => { copied = text; }}});
+    $('[data-action=share]').click();
+    $('[data-action=copyResult]').click();
+    check(shared && shared === copied, '공유 및 복사');
+    const hash = new URL(shared.split('\n').pop()).hash;
+    check(/^#play=1u-410-4-2-[0-9a-z]{20}$/.test(hash), '발신자 410점');
+    await openGame(hash, true);
+    check($('.invite b').textContent === '410점', '수신자 410점 확인');
+    $('[data-action=challenge]').click();
+    const replay = play([1,2,4,5], false, alba);
+    check(JSON.stringify(replay) === JSON.stringify(original), '발신자와 수신자 보기');
+    check($('#total').textContent === '420점' && $('#comment').textContent.includes('10점 차로 이겼'), '420점과 점수 차');
+    check(read().best === 600 && read().timed === true && !read().sound, '최고 기록과 설정 유지');
+    Object.defineProperty(frame.contentWindow.navigator, 'clipboard', {value:{writeText:async text => { copied = text; }}});
+    $('[data-action=copyResult]').click();
+    const reply = new URL(copied.split('\n').pop()).hash;
+    check(reply === hash.replace('410-4-2-', '420-4-2-'), '점수 변경 후 재공유한 문제 ID');
+    $('#result [data-action=start]').click();
+    const retry = play([1,2,3,4,5,6,7,8,9,10], false, alba);
+    check(JSON.stringify(retry) === JSON.stringify(original), '재도전 보기');
+    const jobs = new Set(['설거지', ...original.map(q => frame.contentWindow.QUESTIONS[q.id].job)]);
+    check(read().best === 1450 && read().jobs.length === jobs.size && read().jobs.every(j => jobs.has(j)), '본인 최고 기록과 직함');
+    await navigate('');
+    check($('#record').textContent === '1,450점', '새로고침 후 최고 기록');
+    $('#collection').click();
+    check($('#bookPage').length === 30 && $('#bookCount').textContent === jobs.size + '/150', '도감');
+    log.textContent += '\nPASS · ' + (alba ? '알바 특집' : '일반 게임') + ' 공유, 수신, 재도전, 직함 도감';
+  }
+
+  async function test() {
+    check(['localhost','127.0.0.1','[::1]'].includes(location.hostname), '로컬 서버에서만 실행 가능');
+    const backup = localStorage.getItem(key);
+    try {
+      await invitations();
+      await timedGame();
+      await roundTrip(false);
+      await roundTrip(true);
+    } finally {
+      frame.remove();
+      if (backup === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, backup);
+    }
+  }
+  test().then(() => { log.textContent += '\nPASS'; })
+    .catch(error => { log.textContent += '\nFAIL · ' + error + '\n' + error.stack; });
+</script>

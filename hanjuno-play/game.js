@@ -8,6 +8,8 @@
   const sound = window.sound;
   const rounds = 10;
   const duration = 15000;
+  const pointsPerSecond = 5;
+  const rewardFor = (combo, seconds) => 100 + (combo-1)*10 + seconds*pointsPerSecond;
   const storageKey = 'hanjuno.v1';
   const homeLines = [
     '수중 세라믹 기술자 모집 중! 고무장갑 지참이다냥.',
@@ -87,12 +89,8 @@
     ask();
   }
 
-  function ask() {
-    const index = run.log.length;
-    const card = run.cards[index];
-    // Every third round after the opening three flips the direction of the joke.
-    const reverse = index > 0 && index % 3 === 0;
-    const correct = reverse ? card.job : card.title;
+  function reverseDistractors(cards, index) {
+    const card = cards[index];
     // Broad job titles need distractors that cannot also fit the description.
     const alternatives = {
       '아침밥 준비':['양말 짝 맞추기','단톡방 읽씹','엘리베이터 문 잡기','공유기 껐다 켜기'],
@@ -101,9 +99,23 @@
     };
     const pool = alternatives[card.job] || bank
       .filter(q => q.icon !== card.icon && q.alba === card.alba).map(q => q.job);
-    const wrong = reverse
-      ? shuffle(pool).slice(0,2)
-      : card.wrong;
+
+    // v1 links carry ordered IDs. Use them on the sender's first play too, before a score exists.
+    let seed = 2166136261 ^ index;
+    for (const item of cards) seed = Math.imul(seed ^ bank.indexOf(item), 16777619) >>> 0;
+    const first = seed % pool.length;
+    // Pick the second from the remaining jobs without changing the pool.
+    const second = Math.floor(seed / pool.length) % (pool.length - 1);
+    return [pool[first], pool[second < first ? second : second + 1]];
+  }
+
+  function ask() {
+    const index = run.log.length;
+    const card = run.cards[index];
+    // Every third round after the opening three flips the direction of the joke.
+    const reverse = index > 0 && index % 3 === 0;
+    const correct = reverse ? card.job : card.title;
+    const wrong = reverse ? reverseDistractors(run.cards, index) : card.wrong;
     question = {card, reverse, correct, choices:shuffle([correct, ...wrong]), answered:false,
       left:duration, lastSecond:null, frame:0, deadline:0};
     $('round').textContent = (run.alba ? '알바 특집 ' : '문제 ') + (index+1) + ' / ' + rounds;
@@ -176,8 +188,8 @@
     const found = win && !unlocked.has(card.job);
     run.combo = win ? run.combo+1 : 0;
     run.peak = Math.max(run.peak,run.combo);
-    const speed = run.timed ? Math.ceil(left/1000)*5 : 0;
-    const reward = win ? 100 + speed + (run.combo-1)*10 : 0;
+    const seconds = run.timed ? Math.ceil(left/1000) : 0;
+    const reward = win ? rewardFor(run.combo, seconds) : 0;
     run.score += reward;
     run.log.push({card, win, reward, chosen:choices[index]});
     if (found) {
@@ -372,17 +384,39 @@
     return url.href;
   }
 
+  // Index the 1,024 win/loss patterns once. The same count and peak can have gaps in score.
+  const baseScores = Array.from({length:rounds+1}, () => []);
+  function indexScores(left, count, combo, peak, score) {
+    if (left === 0) {
+      (baseScores[count][peak] ??= new Set()).add(score);
+      return;
+    }
+    indexScores(left-1, count, 0, peak, score);
+    indexScores(left-1, count+1, combo+1, Math.max(peak, combo+1), score + rewardFor(combo+1, 0));
+  }
+  indexScores(rounds, 0, 0, 0, 0);
+
+  function possibleScore(score, count, peak, timed) {
+    const bases = baseScores[count]?.[peak];
+    if (!bases) return false;
+    if (!timed) return bases.has(score);
+    // Zero time is a loss. Winners contribute 1..15 seconds each, so every integer sum in range works.
+    for (const base of bases) {
+      const seconds = (score - base) / pointsPerSecond;
+      if (Number.isInteger(seconds) && seconds >= count && seconds <= count * Math.ceil(duration/1000)) return true;
+    }
+    return false;
+  }
+
   function readChallenge(hash) {
     const match = /^#play=1([tu])-(\d{1,4})-(\d{1,2})-(\d{1,2})-([0-9a-z]{20})$/.exec(hash);
     if (!match) return null;
     const [,timer,scoreText,countText,peakText,ids] = match;
     const [score,count,peak] = [scoreText,countText,peakText].map(Number);
-    const cards = ids.match(/../g).map(id => bank[parseInt(id,36)]);
     const timed = timer === 't';
-    const upper = count * (100 + (timed ? duration / 1000 * 5 : 0)) + count * (count-1) * 5;
-    if (cards.includes(undefined) || new Set(cards).size !== rounds ||
-        count > rounds || peak > count || count > peak * (rounds - count + 1) ||
-        score % 5 || score < count * 100 + peak * (peak-1) * 5 || score > upper) return null;
+    if (!possibleScore(score, count, peak, timed)) return null;
+    const cards = ids.match(/../g).map(id => bank[parseInt(id,36)]);
+    if (cards.includes(undefined) || new Set(cards).size !== rounds) return null;
     return {score,count,peak,timed,cards};
   }
 
@@ -467,7 +501,12 @@
         else start();
         break;
       case 'alba': start(null,true); break;
-      case 'challenge': start(readChallenge(location.hash)); break;
+      case 'challenge': {
+        const challenge = readChallenge(location.hash);
+        if (challenge) start(challenge);
+        else closeDialog();
+        break;
+      }
       case 'next':
         if (!question?.answered || mode !== 'quiz') return;
         if (run.log.length === rounds) finish();
