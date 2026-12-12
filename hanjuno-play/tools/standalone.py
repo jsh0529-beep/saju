@@ -24,6 +24,8 @@ pictures = {
     for path in sorted(assets.rglob('*.png'))
 }
 page = read('index.html')
+# Drop version suffixes on local assets before embedding the files.
+page = re.sub(r'((?:href|src)="[\w./-]+)\?v=\d+(?=")', r'\1', page)
 page = page.replace('<link rel="stylesheet" href="style.css">', '<style>' + read('style.css') + '</style>')
 scripts = re.findall(r'<script defer src="([^"]+)"></script>', page)
 page = re.sub(r'  <script defer src="[^"]+"></script>\n', '', page)

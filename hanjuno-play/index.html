@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#367bea">
-  <meta name="description" content="설거지를 수중 세라믹 기술자로? 스펙냥이와 함께 100개 중 10문제를 풀고 실전·풍자 자소서 멘트를 만들어 보세요.">
+  <meta name="description" content="설거지를 수중 세라믹 기술자로? 스펙냥이와 함께 총 150문제 중 10문제를 풀고, 알바 특집 50문제와 실전·풍자 자소서에도 도전해 보세요.">
   <meta property="og:title" content="한주노 놀이 · 행안장관 도전기">
   <meta property="og:description" content="설거지가 수중 세라믹 기술자? 스펙냥이의 청문회 10문제에 도전하고 카톡으로 친구와 점수를 겨뤄 보세요.">
   <meta property="og:type" content="website">
@@ -17,13 +17,13 @@
   <meta name="twitter:card" content="summary_large_image">
   <title>한주노 놀이 · 행안장관 도전기</title>
   <link rel="icon" href="assets/icons/pet.png">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="questions.js"></script>
+  <link rel="stylesheet" href="style.css?v=150">
+  <script defer src="questions.js?v=150"></script>
   <script defer src="sound.js"></script>
   <script defer src="card.js"></script>
-  <script defer src="writing-examples.js"></script>
+  <script defer src="writing-examples.js?v=150"></script>
   <script defer src="writer.js"></script>
-  <script defer src="game.js"></script>
+  <script defer src="game.js?v=150"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -88,9 +88,12 @@
       <div id="bubble" role="status" hidden></div>
       <div class="prop mic" aria-hidden="true"><img src="assets/mic.png" alt=""></div>
       <div class="actions">
-        <button id="start" class="pixel gold" data-action="start"><svg aria-hidden="true"><use href="#play"/></svg>게임 시작</button>
+        <div class="start-pair">
+          <button id="start" class="pixel gold" data-action="start"><svg aria-hidden="true"><use href="#play"/></svg>게임 시작</button>
+          <button id="alba" class="pixel" data-action="alba"><span>알바 특집</span><small>신규 50문제</small></button>
+        </div>
         <div class="home-extras">
-          <button class="pixel dark" data-action="book" id="collection"><svg aria-hidden="true"><use href="#book"/></svg>직함 도감 <span id="bookCount">0/100</span></button>
+          <button class="pixel dark" data-action="book" id="collection"><svg aria-hidden="true"><use href="#book"/></svg>직함 도감 <span id="bookCount">0/150</span></button>
           <button class="pixel dark" data-action="writer" id="writeHome"><svg aria-hidden="true"><use href="#pen"/></svg>자소서 멘트</button>
         </div>
       </div>

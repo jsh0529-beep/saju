@@ -3,6 +3,7 @@
 
   const $ = id => document.getElementById(id);
   const bank = window.QUESTIONS;
+  const partTime = bank.filter(card => card.alba);
   const graphic = window.graphic;
   const sound = window.sound;
   const rounds = 10;
@@ -40,10 +41,11 @@
   }
 
   // Lead with the original meme, then give uncollected titles priority.
-  function deck() {
+  function deck(alba) {
+    const source = alba ? partTime : bank;
     const fresh = q => !unlocked.has(q.job);
-    const opening = !unlocked.size ? bank[0] : shuffle(bank.slice(0, 6).filter(fresh))[0];
-    const others = bank.filter(q => q !== opening);
+    const opening = fresh(source[0]) ? source[0] : shuffle(source.slice(0, alba ? 3 : 6).filter(fresh))[0];
+    const others = source.filter(q => q !== opening);
     const cards = shuffle(others).sort((a, b) => Number(fresh(b)) - Number(fresh(a)));
     return (opening ? [opening, ...cards] : cards).slice(0, rounds);
   }
@@ -73,10 +75,11 @@
     window.scrollTo(0,0);
   }
 
-  function start(challenge = null) {
+  function start(challenge = null, alba = false) {
     closeDialog(false);
     run = {
-      cards:challenge?.cards ?? deck(), log:[], score:0, combo:0, peak:0, discovered:0,
+      cards:challenge?.cards ?? deck(alba), log:[], score:0, combo:0, peak:0, discovered:0,
+      alba:challenge ? challenge.cards.every(card => card.alba) : alba,
       timed:challenge?.timed ?? timed, challenge
     };
     view('quiz');
@@ -96,13 +99,14 @@
       '패스트푸드점 근무':['알람 5분 미루기','리모컨 찾기','이불 밖으로 발 빼기','새벽에 모기 잡기'],
       '물류센터 상하차':['노래방 간주 점프','양말 짝 맞추기','휴대폰 사진첩 정리','단톡방 읽씹']
     };
-    const pool = alternatives[card.job] || bank.filter(q => q.icon !== card.icon).map(q => q.job);
+    const pool = alternatives[card.job] || bank
+      .filter(q => q.icon !== card.icon && q.alba === card.alba).map(q => q.job);
     const wrong = reverse
       ? shuffle(pool).slice(0,2)
       : card.wrong;
     question = {card, reverse, correct, choices:shuffle([correct, ...wrong]), answered:false,
       left:duration, lastSecond:null, frame:0, deadline:0};
-    $('round').textContent = '문제 ' + (index+1) + ' / ' + rounds;
+    $('round').textContent = (run.alba ? '알바 특집 ' : '문제 ') + (index+1) + ' / ' + rounds;
     showCombo();
     $('ask').textContent = reverse ? '청문회! 이 직함의 실제 업무는?' : '자소서에 쓸 그럴듯한 직함은?';
     $('task').innerHTML = '<img src="' + graphic('icons/' + (reverse ? 'office' : card.icon)) + '" alt="">' +
@@ -274,7 +278,8 @@
   function howTo() {
     openDialog('help','게임 방법',
       '<div class="example"><img src="assets/icons/dish.png" alt="">설거지 → 수중 세라믹 기술자</div>' +
-      '<ol class="rules"><li>세 보기 중 일상과 어울리는 직함을 고르세요. 청문회 문제에서는 직함의 실제 업무를 맞혀요.</li>' +
+      '<ol class="rules"><li>게임 시작은 전체 ' + bank.length + '문제, 알바 특집은 새로 추가한 ' + partTime.length + '문제 중에서 출제해요.</li>' +
+      '<li>세 보기 중 일상과 어울리는 직함을 고르세요. 청문회 문제에서는 직함의 실제 업무를 맞혀요.</li>' +
       '<li>한 판에 10문제, 한 문제에 15초! 정답은 100점, 남은 시간은 초당 5점, 연속 정답은 한 번마다 10점씩 더 받아요.</li>' +
       '<li>직함 ' + bank.length + '개를 도감에 모아 보세요. 한 판에 10문제 모두 맞히면 행안장관 임명!</li></ol>' +
       '<p class="fine">숫자 1~3 선택 · Enter 다음 · Esc 일시 정지</p>' +
@@ -455,9 +460,13 @@
   }
 
   function action(name, target) {
-    if (!['start','next','sound','prevPage','nextPage'].includes(name)) sound.play('tap');
+    if (!['start','alba','next','sound','prevPage','nextPage'].includes(name)) sound.play('tap');
     switch(name) {
-      case 'start': start(mode === 'result' ? run.challenge : null); break;
+      case 'start':
+        if (mode === 'result') start(run.challenge,run.alba);
+        else start();
+        break;
+      case 'alba': start(null,true); break;
       case 'challenge': start(readChallenge(location.hash)); break;
       case 'next':
         if (!question?.answered || mode !== 'quiz') return;

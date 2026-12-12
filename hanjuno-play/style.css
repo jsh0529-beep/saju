@@ -110,9 +110,12 @@ h1 img{width:100%}
 #bubble,#toast{position:absolute;z-index:4;background:var(--cream);padding:.7em .9em;font-size:clamp(15px,2.35vh,24px);line-height:1.36;text-align:center;border:var(--px) solid var(--ink);box-shadow:0 var(--px) var(--ink)}
 #bubble{bottom:46%;left:calc(50% + var(--u)*40);max-width:26%}
 .actions{position:absolute;top:calc(194*var(--u));left:50%;translate:-50%;display:grid;justify-items:center;gap:calc(5.3*var(--u));width:min(91vw,151*var(--u))}
-#start{--b:clamp(3px,1.45*var(--u),6px);width:100%;height:calc(23*var(--u));font-size:min(8.6vw,12.4*var(--u));gap:.54em;text-shadow:0 .07em #fff297;-webkit-text-stroke:.025em}
+#start,#alba{--b:clamp(3px,1.45*var(--u),6px);min-width:0;height:calc(23*var(--u));padding:0 .12em;white-space:nowrap;-webkit-text-stroke:.025em}
+#start{font-size:min(6.7vw,10.6*var(--u));gap:.36em;text-shadow:0 .07em #fff297}
 #start svg{width:.76em;filter:drop-shadow(0 .06em #fff092)}
-.home-extras{display:grid;grid-template-columns:1.16fr 1fr;gap:calc(4*var(--u));width:calc(100% + 2*var(--px))}
+#alba{--face:#cb3442;--label:white;--glint:#ff8780;--base:#92223b;flex-direction:column;gap:.1em;line-height:1.02;font-size:min(5.8vw,9.1*var(--u));text-shadow:0 .08em #8c1e32}
+#alba small{font-size:.68em;color:#fff59c;letter-spacing:.025em;-webkit-text-stroke:0}
+.start-pair,.home-extras{display:grid;grid-template-columns:1.16fr 1fr;gap:calc(4*var(--u));width:calc(100% + 2*var(--px))}
 .home-extras button{height:calc(16*var(--u));padding:0 .16em;font-size:min(4.05vw,6.48*var(--u));gap:.38em;white-space:nowrap}
 #writeHome svg{width:1.17em;height:1.17em}
 #collection svg{width:1.25em}
@@ -339,7 +342,9 @@ dialog::backdrop{background:#0c16379e}
   .sky{background-size:max(100%,720*var(--u)) 100%}
   .marquee{top:calc(8*var(--u));width:calc(220*var(--u))}
   .banner,.marquee p{font-size:max(13px,8.5*var(--u))}
-  #start{font-size:max(18px,12*var(--u));height:max(34px,22*var(--u));--b:2px}
+  #start,#alba{height:max(36px,23*var(--u));--b:2px}
+  #start{font-size:max(18px,10.6*var(--u))}
+  #alba{font-size:max(15px,8*var(--u))}
   .home-extras button{font-size:max(12px,7*var(--u));height:max(27px,16*var(--u))}
   .actions{min-width:236px}
   .actions{top:calc(191*var(--u));gap:9px}
