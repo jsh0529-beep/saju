@@ -17,13 +17,13 @@
   <meta name="twitter:card" content="summary_large_image">
   <title>한주노 놀이 · 행안장관 도전기</title>
   <link rel="icon" href="assets/icons/pet.png">
-  <link rel="stylesheet" href="style.css?v=150">
+  <link rel="stylesheet" href="style.css?v=151">
   <script defer src="questions.js?v=150"></script>
   <script defer src="sound.js"></script>
   <script defer src="card.js"></script>
   <script defer src="writing-examples.js?v=150"></script>
   <script defer src="writer.js"></script>
-  <script defer src="game.js?v=150"></script>
+  <script defer src="game.js?v=151"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -100,7 +100,11 @@
       <footer>온라인 밈을 바탕으로 만든 가상의 풍자 게임입니다.</footer>
     </section>
     <header>
-      <div class="record pixel dark"><svg aria-hidden="true"><use href="#trophy"/></svg><span id="recordLabel">최고 기록</span> <strong id="record">0점</strong></div>
+      <button id="records" class="record pixel dark" data-action="records" aria-haspopup="dialog" aria-controls="modal">
+        <svg aria-hidden="true"><use href="#trophy"/></svg><span id="recordLabel">통합 최고</span> <strong id="record">0점</strong>
+        <svg class="caret" aria-hidden="true" viewBox="0 0 10 6"><path d="M0 0h10v2H8v2H6v2H4V4H2V2H0z"/></svg>
+        <span class="sr-only">모드별 최고 기록 보기</span>
+      </button>
       <div class="tools">
         <button id="sound" class="pixel dark icon" data-action="sound" aria-label="소리" aria-pressed="true"><svg aria-hidden="true"><use href="#speaker"/></svg></button>
         <button id="how" class="pixel dark icon" data-action="help" aria-label="게임 방법"><svg aria-hidden="true"><use href="#help"/></svg></button>
@@ -123,9 +127,9 @@
         </div>
       </div>
     </section>
-    <section id="result" hidden aria-label="게임 결과">
+    <section id="result" hidden aria-label="인사청문회 결과">
       <div class="panel results">
-        <div class="result-label">인사청문회 결과</div>
+        <div class="result-label" id="resultMode"></div>
         <img id="resultCat" alt="">
         <h2 id="rank" tabindex="-1"></h2>
         <p id="comment"></p>

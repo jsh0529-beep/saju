@@ -9,6 +9,10 @@
   const rounds = 10;
   const duration = 15000;
   const storageKey = 'hanjuno.v1';
+  const maxScore = (count, timed) =>
+    count * (100 + (timed ? duration / 1000 * 5 : 0)) + count * (count - 1) * 5;
+  const modeKey = ({alba, timed}) => (alba ? 'alba' : 'normal') + (timed ? 'Timed' : 'Untimed');
+  const modeName = ({alba, timed}) => (alba ? '알바 특집' : '일반') + (timed ? ' · 시간제한' : ' · 무제한');
   const homeLines = [
     '수중 세라믹 기술자 모집 중! 고무장갑 지참이다냥.',
     '제 특기는 박스권 경제 분석이다냥.',
@@ -17,18 +21,62 @@
     '어제도 야근했다냥. 새벽 세 시에 우다다.'
   ];
   let lineIndex = 0, bubbleTimer, toastTimer;
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
-  let best = Number.isSafeInteger(saved.best) ? saved.best : 0;
+  const saved = readSave();
+  const bestByMode = {};
+  let best = 0, legacyBest = 0;
   let audioOn = saved.sound !== false;
   let timed = saved.timed !== false;
-  const unlocked = new Set(bank.map(q => q.job).filter(job => saved.jobs?.includes?.(job)));
+  const unlocked = new Set();
+  mergeProgress(saved);
   let run, question, mode = 'home', modal = '', page = 0;
 
-  function save() {
+  function readSave() {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({best, sound: audioOn, timed, jobs: [...unlocked]}));
+      const data = JSON.parse(localStorage.getItem(storageKey));
+      if (data && typeof data === 'object' && !Array.isArray(data)) return data;
+    } catch { /* Storage may be unavailable or contain invalid JSON. */ }
+    return {};
+  }
+
+  // Older saves have no mode information. Retain the original score separately,
+  // even when a later game raises the all-time best.
+  function mergeProgress(data) {
+    const previous = data.bestByMode ? data.legacyBest : data.best;
+    if (Number.isSafeInteger(previous)) legacyBest = Math.max(legacyBest, previous);
+    best = Math.max(best, legacyBest, Number.isSafeInteger(data.best) ? data.best : 0);
+    for (const alba of [false, true]) {
+      for (const timed of [true, false]) {
+        const key = modeKey({alba, timed});
+        const score = data.bestByMode?.[key];
+        if (!Number.isSafeInteger(score) || score < 0 || score > maxScore(rounds, timed)) continue;
+        bestByMode[key] = Math.max(bestByMode[key] ?? 0, score);
+        best = Math.max(best, score);
+      }
+    }
+    if (Array.isArray(data.jobs)) {
+      const jobs = new Set(data.jobs);
+      for (const card of bank) if (jobs.has(card.job)) unlocked.add(card.job);
+    }
+  }
+
+  function save(completed = null) {
+    // Another tab may have earned records or titles since this game started.
+    const latest = readSave();
+    mergeProgress(latest);
+    let record = '';
+    if (completed) {
+      const key = modeKey(completed);
+      const previous = bestByMode[key] ?? 0;
+      if (completed.score > previous) record = completed.score > best ? '통합 신기록!' : '모드 신기록!';
+      bestByMode[key] = Math.max(previous, completed.score);
+      best = Math.max(best, completed.score);
+    }
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({
+        ...latest, best, legacyBest, bestByMode, sound: audioOn, timed, jobs: [...unlocked]
+      }));
     } catch { /* Play through even when the browser disables storage. */ }
+    return record;
   }
 
   function shuffle(items) {
@@ -55,8 +103,10 @@
     '<button class="' + cls + '" data-action="' + action + '">' + label + '</button>';
   function updateHeader() {
     const playing = mode === 'quiz';
-    $('recordLabel').textContent = playing ? '점수' : '최고 기록';
-    $('record').textContent = points(playing ? run.score : best);
+    const result = mode === 'result';
+    $('records').disabled = playing;
+    $('recordLabel').textContent = playing ? '점수' : result ? '모드 최고' : '통합 최고';
+    $('record').textContent = points(playing ? run.score : result ? bestByMode[modeKey(run)] : best);
     $('bookCount').textContent = unlocked.size + '/' + bank.length;
     $('hold').hidden = !playing;
     $('how').hidden = playing;
@@ -79,7 +129,7 @@
     closeDialog(false);
     run = {
       cards:challenge?.cards ?? deck(alba), log:[], score:0, combo:0, peak:0, discovered:0,
-      alba:challenge ? challenge.cards.every(card => card.alba) : alba,
+      alba:challenge?.alba ?? alba,
       timed:challenge?.timed ?? timed, challenge
     };
     view('quiz');
@@ -223,10 +273,9 @@
   function finish() {
     const count = run.log.filter(entry => entry.win).length;
     const [,rank,comment] = rankFor(count);
-    const record = run.score > best;
-    best = Math.max(best,run.score);
-    save();
+    const record = save(run);
     view('result');
+    $('resultMode').textContent = modeName(run);
     $('rank').textContent = rank;
     $('resultCat').src = graphic(count >= 6 ? 'cathappy' : count < 4 ? 'catoops' : 'cat');
     $('comment').textContent = comment;
@@ -238,7 +287,7 @@
     $('total').textContent = points(run.score);
     $('solved').textContent = count + '/' + rounds;
     $('bestCombo').textContent = run.peak + '문제';
-    $('prize').textContent = (record ? '신기록! · ' : '') + '새 직함 ' + run.discovered + '개 획득';
+    $('prize').textContent = (record ? record + ' · ' : '') + '새 직함 ' + run.discovered + '개 획득';
     $('rank').focus({preventScroll:true});
     sound.play(record ? 'record' : 'finish');
     if (record || count >= 8) celebrate();
@@ -275,13 +324,38 @@
     $('modal').scrollTop = 0;
   }
 
+  function showRecords() {
+    if (mode === 'quiz') return;
+    mergeProgress(readSave());
+    updateHeader();
+    const current = mode === 'result' ? modeKey(run) : null;
+    const cell = (alba, timed) => {
+      const key = modeKey({alba, timed});
+      const score = bestByMode[key];
+      return '<td data-mode="' + key + '"' + (current === key ? ' aria-current="true"' : '') + '>' +
+        (score === undefined ? '<span>미도전</span>' : points(score)) + '</td>';
+    };
+    const column = timed => '<th scope="col">' + (timed ? '시간제한' : '무제한') +
+      '<small>만점 ' + points(maxScore(rounds, timed)) + '</small></th>';
+    openDialog('records', '모드별 최고 기록',
+      '<div class="overall"><svg aria-hidden="true"><use href="#trophy"/></svg>통합 최고 <strong>' + points(best) + '</strong></div>' +
+      '<table class="scores" aria-label="모드별 최고 점수"><thead><tr><th scope="col">모드</th>' +
+      column(true) + column(false) + '</tr></thead><tbody>' +
+      '<tr><th scope="row">일반</th>' + cell(false, true) + cell(false, false) + '</tr>' +
+      '<tr><th scope="row">알바 특집</th>' + cell(true, true) + cell(true, false) + '</tr></tbody></table>' +
+      (legacyBest ? '<p class="fine">업데이트 전 최고 기록은 ' + points(legacyBest) + '이에요.<br>통합 기록에만 반영돼요.</p>' : '') +
+      '<p class="fine">10문제를 끝까지 풀면 기록이 남아요.<br>시간 설정은 오른쪽 위 물음표에서 바꿔요.</p>' +
+      button('close', '확인'));
+  }
+
   function howTo() {
     openDialog('help','게임 방법',
       '<div class="example"><img src="assets/icons/dish.png" alt="">설거지 → 수중 세라믹 기술자</div>' +
       '<ol class="rules"><li>게임 시작은 전체 ' + bank.length + '문제, 알바 특집은 새로 추가한 ' + partTime.length + '문제 중에서 출제해요.</li>' +
       '<li>세 보기 중 일상과 어울리는 직함을 고르세요. 청문회 문제에서는 직함의 실제 업무를 맞혀요.</li>' +
       '<li>한 판에 10문제, 한 문제에 15초! 정답은 100점, 남은 시간은 초당 5점, 연속 정답은 한 번마다 10점씩 더 받아요.</li>' +
-      '<li>직함 ' + bank.length + '개를 도감에 모아 보세요. 한 판에 10문제 모두 맞히면 행안장관 임명!</li></ol>' +
+      '<li>직함 ' + bank.length + '개를 도감에 모아 보세요. 한 판에 10문제 모두 맞히면 행안장관 임명!</li>' +
+      '<li>시작 또는 결과 화면 왼쪽 위의 트로피를 누르면 네 가지 모드의 최고 기록을 볼 수 있어요.</li></ol>' +
       '<p class="fine">숫자 1~3 선택 · Enter 다음 · Esc 일시 정지</p>' +
       '<label class="setting"><input type="checkbox" id="relaxed" ' + (timed ? '' : 'checked') + '>시간 무제한으로 플레이</label>' +
       '<p class="fine">무제한 모드에는 시간 보너스가 없어요.</p>' +
@@ -369,21 +443,26 @@
     const ids = run.cards.map(card => bank.indexOf(card).toString(36).padStart(2,'0')).join('');
     const count = run.log.filter(entry => entry.win).length;
     url.hash = 'play=' + [run.timed ? '1t' : '1u', run.score, count, run.peak, ids].join('-');
+    // An ordinary deck can also contain ten part-time jobs. Disambiguate
+    // just that case while keeping old links and all other v1 URLs intact.
+    if (!run.alba && run.cards.every(card => card.alba)) url.hash += '-n';
     return url.href;
   }
 
   function readChallenge(hash) {
-    const match = /^#play=1([tu])-(\d{1,4})-(\d{1,2})-(\d{1,2})-([0-9a-z]{20})$/.exec(hash);
+    const match = /^#play=1([tu])-(\d{1,4})-(\d{1,2})-(\d{1,2})-([0-9a-z]{20})(-n)?$/.exec(hash);
     if (!match) return null;
-    const [,timer,scoreText,countText,peakText,ids] = match;
+    const [,timer,scoreText,countText,peakText,ids,normal] = match;
     const [score,count,peak] = [scoreText,countText,peakText].map(Number);
     const cards = ids.match(/../g).map(id => bank[parseInt(id,36)]);
     const timed = timer === 't';
-    const upper = count * (100 + (timed ? duration / 1000 * 5 : 0)) + count * (count-1) * 5;
+    const upper = maxScore(count, timed);
     if (cards.includes(undefined) || new Set(cards).size !== rounds ||
         count > rounds || peak > count || count > peak * (rounds - count + 1) ||
         score % 5 || score < count * 100 + peak * (peak-1) * 5 || score > upper) return null;
-    return {score,count,peak,timed,cards};
+    const allAlba = cards.every(card => card.alba);
+    if (normal && !allAlba) return null;
+    return {score,count,peak,timed,cards,alba:allAlba && !normal};
   }
 
   function showChallenge() {
@@ -399,7 +478,7 @@
       '<p>친구의 청문회 결과</p><strong>' + rankFor(count)[1] + '</strong>' +
       '<b>' + points(score) + '</b></div>' +
       '<p class="invite-stats">정답 ' + count + '/' + rounds + ' · 최대 연속 ' + peak + '문제</p>' +
-      '<p class="fine">친구와 같은 10문제 · ' + (timed ? '문제당 15초' : '시간 무제한') + '</p>' +
+      '<p class="fine">' + (challenge.alba ? '알바 특집' : '일반') + ' · 친구와 같은 10문제 · ' + (timed ? '문제당 15초' : '시간 무제한') + '</p>' +
       button('challenge','같은 문제로 도전 ▶') + button('close','일반 게임으로 가기','text-link'));
     $('content').querySelector('[data-action=challenge]').focus({preventScroll:true});
   }
@@ -407,7 +486,7 @@
   function resultText() {
     const sample = run.log.find(item => item.win)?.card;
     return '🐾 한주노 놀이 | ' + $('rank').textContent + ' · ' + $('total').textContent +
-      '\n정답 ' + $('solved').textContent + ' · 최대 연속 ' + $('bestCombo').textContent +
+      '\n' + modeName(run) + ' · 정답 ' + $('solved').textContent + ' · 최대 연속 ' + $('bestCombo').textContent +
       (sample ? '\n내 대표 경력은 ' + sample.job + ' → ' + sample.title + '!' : '\n경력 포장에 실패했다냥!') +
       '\n\n같은 10문제, 너는 몇 점? 👇\n' + challengeURL();
   }
@@ -480,6 +559,7 @@
         $('start').focus({preventScroll:true});
         break;
       case 'help': howTo(); break;
+      case 'records': showRecords(); break;
       case 'writer': openWriter(target); break;
       case 'pause': pause(); break;
       case 'close': closeDialog(); break;
